@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+  <title>Daily Quest · Activity Challenge Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #f1f5f9;
+      font-family: system-ui, -apple-system, 'Segoe UI', 'Inter', Roboto, sans-serif;
+      padding: 16px;
+      color: #0f172a;
+    }
+
+    .app-wrapper {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* TOP BAR - now contains everything: logo, challenges list, add challenge */
+    .top-bar {
+      background: white;
+      border-radius: 28px;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+      border: 1px solid #e2e8f0;
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.3rem;
+      color: #3b2a9f;
+      white-space: nowrap;
+    }
+
+    .logo-area i {
+      font-size: 1.6rem;
+      color: #f97316;
+    }
+
+    /* Challenges horizontal scroll area in top bar */
+    .challenges-horizontal {
+      flex: 2;
+      overflow-x: auto;
+      display: flex;
+      gap: 12px;
+      padding: 6px 0;
+      scrollbar-width: thin;
+    }
+
+    .challenges-horizontal::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .challenge-chip {
+      background: #f8fafc;
+      border-radius: 60px;
+      padding: 8px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .challenge-chip.active {
+      background: #3b2a9f;
+      border-color: #3b2a9f;
+      color: white;
+    }
+
+    .challenge-chip.active .chip-progress {
+      background: rgba(255,255,255,0.25);
+      color: white;
+    }
+
+    .chip-name {
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    .chip-progress {
+      background: #e9e9ff;
+      border-radius: 30px;
+      padding: 2px 8px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #3b2a9f;
+    }
+
+    /* Inline add challenge bar */
+    .add-challenge-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      padding: 4px 12px 4px 18px;
+      border-radius: 60px;
+      border: 1px solid #e0e7ff;
+    }
+
+    .add-challenge-bar input {
+      border: none;
+      background: transparent;
+      padding: 8px 0;
+      font-size: 0.85rem;
+      min-width: 130px;
+      outline: none;
+    }
+
+    .add-challenge-bar select {
+      border: none;
+      background: white;
+      padding: 6px 10px;
+      border-radius: 40px;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      font-size: 0.8rem;
+    }
+
+    .simple-add-btn {
+      background: #3b2a9f;
+      border: none;
+      color: white;
+      padding: 6px 16px;
+      border-radius: 40px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .simple-add-btn:hover {
+      background: #2b1f7a;
+      transform: scale(0.96);
+    }
+
+    /* MAIN PANEL - full width, no sidebar */
+    .tracker-main {
+      background: white;
+      border-radius: 28px;
+      padding: 24px 28px;
+      border: 1px solid #eef2ff;
+    }
+
+    .delete-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 16px;
+    }
+
+    .danger-small {
+      background: #fff1f0;
+      color: #c2410c;
+      border: 1px solid #ffddd6;
+      padding: 8px 18px;
+      border-radius: 40px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .stat-cards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 20px 0 24px;
+    }
+
+    .stat {
+      background: #f8fafc;
+      flex: 1;
+      min-width: 110px;
+      padding: 18px 12px;
+      border-radius: 24px;
+      text-align: center;
+      border: 1px solid #eef2ff;
+    }
+
+    .stat p {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #475569;
+    }
+
+    .stat h3 {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .activity-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      margin: 20px 0 16px;
+      gap: 12px;
+    }
+
+    .add-activity-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #f1f5f9;
+      padding: 6px 12px;
+      border-radius: 60px;
+    }
+
+    .add-activity-group input {
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      min-width: 160px;
+      outline: none;
+      font-size: 0.85rem;
+    }
+
+    .small-btn {
+      background: #3b2a9f;
+      border: none;
+      color: white;
+      padding: 6px 18px;
+      border-radius: 40px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.75rem;
+    }
+
+    .table-responsive {
+      overflow-x: auto;
+      margin: 20px 0;
+      border-radius: 20px;
+      border: 1px solid #edf2f7;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+      min-width: 500px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #eef2ff;
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .activity-name-cell {
+      text-align: left;
+      font-weight: 600;
+      background: #ffffff;
+      position: sticky;
+      left: 0;
+      background-color: white;
+      z-index: 1;
+    }
+
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: #f97316;
+      transform: scale(1);
+    }
+
+    .chart-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-top: 28px;
+    }
+
+    .chart-box {
+      flex: 1;
+      min-width: 220px;
+      background: #fefdfb;
+      padding: 18px;
+      border-radius: 24px;
+      border: 1px solid #f0eef9;
+    }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-card {
+      background: white;
+      width: 90%;
+      max-width: 380px;
+      border-radius: 36px;
+      padding: 24px;
+      position: relative;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-card .close-modal {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      background: #f1f5f9;
+      border: none;
+      font-size: 1.2rem;
+      width: 32px;
+      height: 32px;
+      border-radius: 40px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .modal-card input, .modal-card select {
+      width: 100%;
+      padding: 12px;
+      margin: 12px 0;
+      border-radius: 60px;
+      border: 1px solid #cbd5e1;
+      outline: none;
+    }
+
+    .modal-card button {
+      width: 100%;
+      background: #3b2a9f;
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 60px;
+      font-weight: bold;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.96);}
+      to { opacity: 1; transform: scale(1);}
+    }
+
+    /* Empty state */
+    .empty-challenges-msg {
+      padding: 8px 16px;
+      color: #94a3b8;
+      font-size: 0.85rem;
+      font-style: italic;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        padding: 12px;
+      }
+      .top-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .challenges-horizontal {
+        order: 1;
+        width: 100%;
+      }
+      .add-challenge-bar {
+        order: 2;
+        justify-content: space-between;
+      }
+      .logo-area {
+        order: 0;
+      }
+      .stat h3 {
+        font-size: 1.5rem;
+      }
+      .tracker-main {
+        padding: 18px;
+      }
+    }
+
+    @media (max-width: 550px) {
+      .add-challenge-bar {
+        flex-wrap: wrap;
+      }
+      .add-activity-group {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+  <!-- TOP BAR with logo, horizontal challenges list, and add challenge bar -->
+  <div class="top-bar">
+    <div class="logo-area">
+      <i class="fas fa-calendar-check"></i>
+      <span>Daily<span style="color:#f97316;">Quest</span></span>
+    </div>
+
+    <!-- My Challenges - horizontal scrollable chips (moved here!) -->
+    <div class="challenges-horizontal" id="challengesChipsContainer">
+      <div class="empty-challenges-msg">✨ No challenges yet</div>
+    </div>
+
+    <!-- ADD CHALLENGE BAR -->
+    <div class="add-challenge-bar">
+      <input type="text" id="quickChallengeName" placeholder="New challenge name..." autocomplete="off">
+      <select id="quickChallengeDays">
+        <option value="21">21 days</option>
+        <option value="30" selected>30 days</option>
+        <option value="50">50 days</option>
+        <option value="75">75 days</option>
+        <option value="100">100 days</option>
+      </select>
+      <button class="simple-add-btn" id="quickAddChallengeBtn"><i class="fas fa-plus-circle"></i> Add</button>
+    </div>
+  </div>
+
+  <!-- MAIN PANEL - full width tracker -->
+  <div class="tracker-main">
+    <div class="delete-row">
+      <button id="deleteChallengeBtn" class="danger-small"><i class="fas fa-trash-can"></i> Delete Challenge</button>
+    </div>
+
+    <h2 id="activeChallengeNameHeader" style="font-size: 1.5rem; margin-bottom: 8px;">✨ No active challenge</h2>
+
+    <div class="stat-cards">
+      <div class="stat"><p><i class="far fa-calendar"></i> Total days</p><h3 id="totalDaysStat">0</h3></div>
+      <div class="stat"><p><i class="fas fa-check-circle"></i> Full days done</p><h3 id="fullDaysStat">0</h3></div>
+      <div class="stat"><p><i class="fas fa-chart-simple"></i> Progress</p><h3 id="progressStat">0%</h3></div>
+    </div>
+
+    <div class="activity-header">
+      <span style="font-weight: 700;"><i class="fas fa-walking"></i> Daily activities</span>
+      <div class="add-activity-group">
+        <input type="text" id="newActivityInput" placeholder="e.g., Study, Yoga, Walk">
+        <button class="small-btn" id="addActivityBtn">+ Add</button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table id="activityTrackingTable">
+        <thead>
+          <tr><th>Activity</th><th>Days →</th></tr>
+        </thead>
+        <tbody><tr><td colspan="2">Create or select a challenge</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="chart-container">
+      <div class="chart-box">
+        <canvas id="donutChart" width="200" height="180" style="max-height: 180px; width:100%"></canvas>
+        <p style="text-align: center; font-size: 0.7rem; margin-top: 8px;">Overall days completed</p>
+      </div>
+      <div class="chart-box">
+        <canvas id="activityCompletionChart" width="200" height="180" style="max-height: 180px; width:100%"></canvas>
+        <p style="text-align: center; font-size: 0.7rem; margin-top: 8px;">Activity mastery %</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL with close button -->
+<div id="challengeModal" class="modal-overlay">
+  <div class="modal-card">
+    <button class="close-modal" id="closeModalBtn"><i class="fas fa-times"></i></button>
+    <h3 style="margin-bottom: 6px;">✨ New Challenge</h3>
+    <input type="text" id="modalChallengeName" placeholder="Challenge name">
+    <select id="modalChallengeDays">
+      <option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option>
+    </select>
+    <button id="modalCreateBtn">Create challenge</button>
+  </div>
+</div>
+
+<script>
+  // DATA - persistent localStorage
+  let challenges = [];
+  let selectedId = null;
+  let donutChart, barChart;
+
+  function loadData() {
+    const stored = localStorage.getItem("daily_activity_challenges_v3");
+    if (stored) {
+      challenges = JSON.parse(stored);
+    } else {
+      challenges = [
+        {
+          id: 1699901,
+          name: "30-Day Focus",
+          totalDays: 30,
+          activities: [
+            { name: "Morning meditation", progress: new Array(30).fill(false) },
+            { name: "Read 20 mins", progress: new Array(30).fill(false) }
+          ]
+        }
+      ];
+      if (challenges[0] && challenges[0].activities) {
+        challenges[0].activities[0].progress[0] = true;
+        challenges[0].activities[0].progress[1] = true;
+        challenges[0].activities[1].progress[0] = true;
+      }
+    }
+    if (challenges.length > 0 && !selectedId) selectedId = challenges[0].id;
+    saveToLocal();
+  }
+
+  function saveToLocal() {
+    localStorage.setItem("daily_activity_challenges_v3", JSON.stringify(challenges));
+  }
+
+  function currentChallenge() {
+    return challenges.find(c => c.id === selectedId) || null;
+  }
+
+  function getCompletedFullDays(challenge) {
+    if (!challenge || !challenge.activities.length) return 0;
+    let full = 0;
+    for (let day = 0; day < challenge.totalDays; day++) {
+      let allTrue = true;
+      for (let act of challenge.activities) {
+        if (act.progress[day] !== true) { allTrue = false; break; }
+      }
+      if (allTrue) full++;
+    }
+    return full;
+  }
+
+  // Render horizontal chips in top bar (My Challenges moved here!)
+  function renderChallengesChips() {
+    const container = document.getElementById("challengesChipsContainer");
+    if (!container) return;
+    if (challenges.length === 0) {
+      container.innerHTML = `<div class="empty-challenges-msg"><i class="fas fa-info-circle"></i> No challenges yet. Use the bar to add one.</div>`;
+      return;
+    }
+    container.innerHTML = "";
+    challenges.forEach(ch => {
+      const fullDays = getCompletedFullDays(ch);
+      const percent = ch.totalDays ? Math.floor((fullDays / ch.totalDays) * 100) : 0;
+      const isActive = (selectedId === ch.id);
+      const chip = document.createElement("div");
+      chip.className = `challenge-chip ${isActive ? 'active' : ''}`;
+      chip.innerHTML = `
+        <span class="chip-name"><i class="fas fa-bullseye"></i> ${escapeHtml(ch.name)}</span>
+        <span class="chip-progress">${percent}%</span>
+      `;
+      chip.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectedId = ch.id;
+        renderChallengesChips();
+        renderMainPanel();
+      });
+      container.appendChild(chip);
+    });
+  }
+
+  function escapeHtml(str) {
+    if (!str) return "";
+    return str.replace(/[&<>]/g, function (m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      return m;
+    });
+  }
+
+  function addActivityToCurrent() {
+    const challenge = currentChallenge();
+    if (!challenge) { alert("Select or create a challenge first!"); return; }
+    const input = document.getElementById("newActivityInput");
+    const actName = input.value.trim();
+    if (!actName) { alert("Enter activity name (e.g., Study, Exercise)"); return; }
+    const newProgress = new Array(challenge.totalDays).fill(false);
+    challenge.activities.push({ name: actName, progress: newProgress });
+    input.value = "";
+    saveToLocal();
+    renderMainPanel();
+    renderChallengesChips();
+  }
+
+  function toggleActivityProgress(actIdx, dayIdx, checked) {
+    const challenge = currentChallenge();
+    if (!challenge) return;
+    if (challenge.activities[actIdx] && challenge.activities[actIdx].progress[dayIdx] !== undefined) {
+      challenge.activities[actIdx].progress[dayIdx] = checked;
+      saveToLocal();
+      renderMainPanel();
+      renderChallengesChips();
+    }
+  }
+
+  function deleteCurrentChallenge() {
+    if (!selectedId) return;
+    if (confirm("Delete this challenge? All progress will be lost.")) {
+      challenges = challenges.filter(c => c.id !== selectedId);
+      if (challenges.length > 0) selectedId = challenges[0].id;
+      else selectedId = null;
+      saveToLocal();
+      renderChallengesChips();
+      renderMainPanel();
+    }
+  }
+
+  function createNewChallenge(name, daysVal) {
+    if (!name || name.trim() === "") { alert("Please enter a challenge name"); return false; }
+    const newId = Date.now();
+    const newChallenge = {
+      id: newId,
+      name: name.trim(),
+      totalDays: parseInt(daysVal),
+      activities: []
+    };
+    challenges.push(newChallenge);
+    selectedId = newId;
+    saveToLocal();
+    renderChallengesChips();
+    renderMainPanel();
+    return true;
+  }
+
+  function renderMainPanel() {
+    const challenge = currentChallenge();
+    if (!challenge) {
+      document.getElementById("activeChallengeNameHeader").innerHTML = "🎯 No active challenge";
+      document.getElementById("totalDaysStat").innerText = "0";
+      document.getElementById("fullDaysStat").innerText = "0";
+      document.getElementById("progressStat").innerText = "0%";
+      const tbody = document.querySelector("#activityTrackingTable tbody");
+      if (tbody) tbody.innerHTML = `<tr><td colspan="10" style="padding: 32px; text-align:center;">➕ Use the top bar to create a challenge</td></tr>`;
+      if (donutChart) donutChart.data.datasets[0].data = [0, 1];
+      if (barChart) barChart.data.datasets[0].data = [];
+      if (donutChart) donutChart.update();
+      if (barChart) barChart.update();
+      return;
+    }
+
+    document.getElementById("activeChallengeNameHeader").innerHTML = `<i class="fas fa-flag-checkered"></i> ${escapeHtml(challenge.name)}`;
+    const fullDaysDone = getCompletedFullDays(challenge);
+    const totalDays = challenge.totalDays;
+    const percentVal = totalDays ? Math.floor((fullDaysDone / totalDays) * 100) : 0;
+    document.getElementById("totalDaysStat").innerText = totalDays;
+    document.getElementById("fullDaysStat").innerText = fullDaysDone;
+    document.getElementById("progressStat").innerText = percentVal + "%";
+
+    // Build table
+    let html = `<thead><tr><th>Activity</th>`;
+    for (let i = 1; i <= challenge.totalDays; i++) html += `<th style="font-size:0.7rem;">${i}</th>`;
+    html += `</tr></thead><tbody>`;
+    if (challenge.activities.length === 0) {
+      html += `<tr><td colspan="${challenge.totalDays + 1}" style="padding: 28px; text-align:center;">✨ Add your first activity (e.g., Study, Exercise)</td></tr>`;
+    } else {
+      challenge.activities.forEach((act, aIdx) => {
+        html += `<tr><td class="activity-name-cell"><i class="fas fa-hand-peace"></i> ${escapeHtml(act.name)}</td>`;
+        for (let d = 0; d < challenge.totalDays; d++) {
+          const checked = act.progress[d] === true;
+          html += `<td><input type="checkbox" class="day-check" data-act="${aIdx}" data-day="${d}" ${checked ? "checked" : ""}></td>`;
+        }
+        html += `</tr>`;
+      });
+    }
+    html += `</tbody>`;
+    const table = document.getElementById("activityTrackingTable");
+    table.innerHTML = html;
+
+    document.querySelectorAll(".day-check").forEach(cb => {
+      cb.addEventListener("change", (e) => {
+        const actIdx = parseInt(cb.getAttribute("data-act"));
+        const dayIdx = parseInt(cb.getAttribute("data-day"));
+        toggleActivityProgress(actIdx, dayIdx, cb.checked);
+      });
+    });
+
+    // Charts
+    const completedDays = fullDaysDone;
+    const remaining = totalDays - completedDays;
+    if (donutChart) donutChart.destroy();
+    const ctxDonut = document.getElementById("donutChart").getContext("2d");
+    donutChart = new Chart(ctxDonut, {
+      type: 'doughnut',
+      data: { labels: ['Completed days', 'Remaining'], datasets: [{ data: [completedDays, remaining], backgroundColor: ['#f97316', '#e2e8f0'], borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+    });
+
+    const actLabels = challenge.activities.map(a => a.name.length > 12 ? a.name.slice(0, 10) + ".." : a.name);
+    const actCompletion = challenge.activities.map(act => {
+      let doneCount = act.progress.filter(v => v === true).length;
+      return Math.round((doneCount / totalDays) * 100);
+    });
+    if (barChart) barChart.destroy();
+    const ctxBar = document.getElementById("activityCompletionChart").getContext("2d");
+    barChart = new Chart(ctxBar, {
+      type: 'bar',
+      data: { labels: actLabels.length ? actLabels : ["No activities"], datasets: [{ label: 'Completion %', data: actLabels.length ? actCompletion : [0], backgroundColor: '#fbbf24', borderRadius: 8 }] },
+      options: { scales: { y: { beginAtZero: true, max: 100, title: { display: true, text: '%' } } }, maintainAspectRatio: true, responsive: true }
+    });
+  }
+
+  function bindEvents() {
+    document.getElementById("quickAddChallengeBtn").addEventListener("click", () => {
+      const name = document.getElementById("quickChallengeName").value.trim();
+      const days = document.getElementById("quickChallengeDays").value;
+      if (createNewChallenge(name, days)) {
+        document.getElementById("quickChallengeName").value = "";
+        document.getElementById("newActivityInput").focus();
+      }
+    });
+    document.getElementById("addActivityBtn").addEventListener("click", addActivityToCurrent);
+    document.getElementById("deleteChallengeBtn").addEventListener("click", deleteCurrentChallenge);
+
+    const modal = document.getElementById("challengeModal");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    closeModalBtn.onclick = () => { modal.style.display = "none"; };
+    window.onclick = (e) => { if (e.target === modal) modal.style.display = "none"; };
+    document.getElementById("modalCreateBtn").addEventListener("click", () => {
+      const name = document.getElementById("modalChallengeName").value.trim();
+      const days = document.getElementById("modalChallengeDays").value;
+      if (createNewChallenge(name, days)) {
+        modal.style.display = "none";
+        document.getElementById("modalChallengeName").value = "";
+      } else alert("Enter a name");
+    });
+  }
+
+  function init() {
+    loadData();
+    renderChallengesChips();
+    renderMainPanel();
+    bindEvents();
+  }
+  init();
+</script>
+</body>
+</html>
